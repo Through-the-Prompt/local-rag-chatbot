@@ -1,0 +1,31 @@
+# PostgreSQL with the pgvector extension, the vector store for the chatbot.
+#
+# Ollama is not in here on purpose: run it natively, so it can use your GPU
+# (Docker on macOS can't reach Apple's GPU).
+#
+# From part 2 on, Spring Boot's Docker Compose support starts this file for you
+# when the backend starts. To start it by hand: docker compose up -d
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_DB: ragchat
+      POSTGRES_USER: ragchat
+      POSTGRES_PASSWORD: ragchat # local development only
+    ports:
+      # A random free port on your machine, so it never clashes with a
+      # PostgreSQL you already run. Spring Boot finds it by itself.
+      - "5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    labels:
+      # Tells Spring Boot this image is a PostgreSQL database.
+      org.springframework.boot.service-connection: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ragchat -d ragchat"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

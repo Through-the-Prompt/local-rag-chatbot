@@ -1,0 +1,74 @@
+# Local RAG chatbot
+
+A chatbot that answers questions about your own documents and shows the sources it used, running entirely on your own machine.
+
+This is the companion code for the series [**Building a RAG chatbot with local AI**](https://through-the-prompt.github.io/series/local-rag-chatbot/) on Through the Prompt. Every part of the series has a matching tag in this repository, so you can check out the code exactly as it is at the end of that part.
+
+## Architecture
+
+```text
+┌──────────────┐  AG-UI (SSE)  ┌──────────────────────┐        ┌───────────────────────┐
+│ Angular chat │ ◄───────────► │ Spring Boot          │ ◄────► │ Ollama                │
+│ AG-UI client │               │ + Spring AI          │        │ chat + embeddings     │
+└──────────────┘               │                      │        └───────────────────────┘
+                               │ ingestion, retrieval │
+                               │ chat memory          │ ◄────► ┌───────────────────────┐
+                               └──────────────────────┘        │ PostgreSQL + pgvector │
+                                                               │ chunks + embeddings   │
+                                                               └───────────────────────┘
+```
+
+- **Ollama** runs the models: a chat model that writes the answers, and an embedding model that turns text into vectors.
+- **Spring Boot with Spring AI** reads the documents, stores them as searchable chunks, finds the chunks that match a question and asks the model to answer from them.
+- **PostgreSQL with pgvector** stores the chunks and their embeddings, and finds the closest ones to a question.
+- **AG-UI** is the protocol between the backend and the browser: a stream of events for the answer text, the sources and any errors.
+- **Angular** is the chat interface.
+
+## The parts
+
+| Part | Tag | What you have at the end |
+|------|-----|--------------------------|
+| 1. What we're building | `part-1` | This README, the database in `compose.yaml` and a setup check |
+| 2. Spring AI meets Ollama | `part-2` | A Spring Boot service that streams answers from a local model |
+| 3. Getting your documents in | `part-3` | Documents split, embedded and stored in pgvector |
+| 4. Grounded answers | `part-4` | Answers from your documents, with their sources |
+| 5. Conversations that remember | `part-5` | Chat memory, follow-up questions and limits |
+| 6. AG-UI in Spring Boot | `part-6` | The backend speaks AG-UI |
+| 7. The Angular chat | `part-7` | The complete chatbot in the browser |
+| 8. Is it any good? | `part-8` | Evaluation, observability and one-command startup |
+
+Parts that aren't written yet have no tag.
+
+## What you need
+
+- **Java 21** or newer
+- **Docker**, for PostgreSQL with pgvector
+- **Node** 22.22.3+, 24.15+ or 26+, for the Angular frontend (from part 7)
+- **[Ollama](https://ollama.com/download)**, running natively, with two models:
+
+  ```bash
+  ollama pull llama3.1:8b
+  ollama pull nomic-embed-text
+  ```
+
+- **Memory:** 16 GB is comfortable. With 8 GB, use a smaller chat model such as `llama3.2:3b`.
+
+Then check your setup:
+
+```bash
+./scripts/check-setup.sh
+```
+
+If you use other models, set `CHAT_MODEL` and `EMBEDDING_MODEL` before running it. If Ollama runs elsewhere, set `OLLAMA_HOST`.
+
+## The database
+
+`compose.yaml` runs PostgreSQL with the pgvector extension. From part 2 on, Spring Boot starts it for you. To try it by hand:
+
+```bash
+docker compose up -d
+docker compose exec postgres psql -U ragchat -d ragchat -c "CREATE EXTENSION IF NOT EXISTS vector; SELECT extversion FROM pg_extension WHERE extname = 'vector';"
+docker compose down
+```
+
+The credentials in `compose.yaml` are for local development only.
