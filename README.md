@@ -96,6 +96,16 @@ curl http://localhost:8080/api/ask \
 
 `/api/ask/stream` streams the same answer as server-sent events: a `sources` event, then `token` events. `/api/chat` and `/api/chat/stream` from part 2 still answer without the documents, for comparison.
 
+`/api/ask` remembers conversations. The first answer includes a `conversationId`; send it with the next question to ask a follow-up:
+
+```bash
+curl http://localhost:8080/api/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Which port does it use?", "conversationId": "<the id from the first answer>"}'
+```
+
+The last 10 messages of each conversation are kept in PostgreSQL, so they survive a restart. `GET /api/conversations/{id}` shows them and `DELETE /api/conversations/{id}` forgets them. The model's context window is set to 8,192 tokens; change it with `CHAT_CONTEXT_LENGTH`.
+
 On startup it starts PostgreSQL from `compose.yaml` and embeds the documents in `corpus/` (only new and changed ones on later starts). To see what retrieval finds for a question, without asking the model:
 
 ```bash

@@ -11,10 +11,21 @@ spring:
         model: ${CHAT_MODEL:llama3.1:8b}
         # Lower is more focused and repeatable; we want facts, not creativity.
         temperature: 0.3
+        # The context window, in tokens: everything the model sees at once (system
+        # prompt, history, sources, question and answer). Set here so it doesn't
+        # depend on each machine's Ollama settings.
+        num-ctx: ${CHAT_CONTEXT_LENGTH:8192}
       embedding:
         # Turns text into vectors, for ingestion and for questions. Must stay the
         # same for both: vectors from different models can't be compared.
         model: ${EMBEDDING_MODEL:nomic-embed-text}
+
+    chat:
+      memory:
+        repository:
+          jdbc:
+            # Create the SPRING_AI_CHAT_MEMORY table on startup.
+            initialize-schema: always
 
     vectorstore:
       pgvector:
@@ -61,3 +72,10 @@ ragchat:
     # Measured on 16 test questions: answerable ones scored 0.507 and up,
     # off-topic ones 0.446 at most. 0.47 sits in that gap.
     similarity-threshold: 0.47
+
+  memory:
+    # How many messages (questions and answers) of a conversation the model sees.
+    max-messages: 10
+
+  # Longer questions are rejected: they cost context and are rarely real questions.
+  max-question-length: 2000

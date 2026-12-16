@@ -1,0 +1,9 @@
+# previous question	follow-up	section(s) that answer it, separated by ;
+# Used in part 5 to test follow-up rewriting, and in part 8 for evaluation. The first two rows, one conversation, were used to tune the rewrite prompt.
+How do I use Ollama from code written for OpenAI?	And how do I do that with LM Studio?	Running AI locally with LM Studio › LM Studio speaks OpenAI
+And how do I do that with LM Studio?	Which port does it use?	Running AI locally with LM Studio › LM Studio speaks OpenAI
+How do I install Ollama on Linux?	And on Windows?	Running AI locally with Ollama › Install Ollama
+How do I stop a model that Ollama has loaded?	And how do I delete it from disk?	Running AI locally with Ollama › Use it from the command line
+What makes something an AI agent?	What can it do with tools?	Beyond the chatbot: understanding the age of AI agents › What makes an agent?;Beyond the chatbot: understanding the age of AI agents › From conversation to action;Beyond the chatbot: understanding the age of AI agents › The loop, in code
+Which port does LM Studio's server listen on?	Does Ollama use the same one?	Running AI locally with Ollama › Install Ollama;Running AI locally with Ollama › Ollama speaks OpenAI
+Can I run LM Studio on an Intel Mac?	What about Linux?	Running AI locally with LM Studio › Install LM Studio
