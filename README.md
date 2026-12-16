@@ -132,6 +132,18 @@ Use `./mvnw spring-boot:run` rather than `java -jar`: Spring Boot leaves its Doc
 
 If your models have other names, start it with `CHAT_MODEL=your-model` or `EMBEDDING_MODEL=your-model` in front. If Ollama runs elsewhere, set `OLLAMA_BASE_URL`. A different embedding model may need a different `spring.ai.vectorstore.pgvector.dimensions`.
 
+## Run the chat interface
+
+With the backend running, in a second terminal:
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+Then open http://localhost:4200. The dev server passes `/agent` and `/api` on to the backend. See [`frontend/README.md`](frontend/README.md).
+
 ## The database
 
 `compose.yaml` runs PostgreSQL with the pgvector extension. From part 3 on, Spring Boot starts it when the backend starts, and stops it when the backend stops. The data stays in a Docker volume; `docker compose down -v` removes it. To try it by hand:

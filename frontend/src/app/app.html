@@ -1,0 +1,108 @@
+<header class="top">
+  <div class="brand">
+    <h1>Ask the docs</h1>
+    <p>Answers from Through the Prompt, by a model running on this machine.</p>
+  </div>
+  @if (chat.turns().length > 0) {
+    <button type="button" class="ghost" (click)="newConversation()">New conversation</button>
+  }
+</header>
+
+<main class="conversation" aria-label="Conversation">
+  @for (turn of chat.turns(); track turn.id) {
+    <article class="turn" [attr.aria-busy]="turn.state === 'searching' || turn.state === 'answering'">
+      <h2 class="question">{{ turn.question }}</h2>
+
+      @if (turn.state === 'searching') {
+        <p class="status">
+          <span class="pulse" aria-hidden="true"></span>
+          @if (turn.sources.length > 0) {
+            Found {{ turn.sources.length }} sources. Reading them…
+          } @else {
+            Searching the documents…
+          }
+        </p>
+      }
+
+      @if (turn.answer) {
+        <div class="answer" [class.streaming]="turn.state === 'answering'" [innerHTML]="html(turn)"></div>
+      }
+
+      @if (turn.state === 'stopped') {
+        <p class="note">Stopped.</p>
+      }
+      @if (turn.state === 'error') {
+        <div class="error">
+          <p>{{ turn.error }}</p>
+          @if ($last) {
+            <button type="button" class="ghost" (click)="chat.retry()">Try again</button>
+          }
+        </div>
+      }
+
+      @if (turn.sources.length > 0) {
+        <section class="sources" [attr.aria-label]="'Sources for: ' + turn.question">
+          @if (cited(turn).length > 0) {
+            <h3>Sources</h3>
+            <ol>
+              @for (s of cited(turn); track s.n) {
+                <li>
+                  <span class="n">{{ s.n }}</span>
+                  <a [href]="s.url" target="_blank" rel="noopener">{{ s.section }}</a>
+                  <span class="doc">{{ s.title }}</span>
+                </li>
+              }
+            </ol>
+          }
+          @if (others(turn).length > 0) {
+            <details [open]="turn.state !== 'done'">
+              <summary>
+                {{ turn.state === 'done' ? (cited(turn).length > 0 ? 'Also searched' : 'Searched, but not cited') : 'Sources found' }}
+                ({{ others(turn).length }})
+              </summary>
+              <ol>
+                @for (s of others(turn); track s.n) {
+                  <li>
+                    <span class="n">{{ s.n }}</span>
+                    <a [href]="s.url" target="_blank" rel="noopener">{{ s.section }}</a>
+                    <span class="doc">{{ s.title }}</span>
+                  </li>
+                }
+              </ol>
+            </details>
+          }
+        </section>
+      }
+    </article>
+  } @empty {
+    <section class="empty">
+      <p>Ask about running AI models locally, Ollama, LM Studio or AI agents. For example:</p>
+      <ul>
+        @for (q of suggestions; track q) {
+          <li><button type="button" class="suggestion" (click)="send(q)">{{ q }}</button></li>
+        }
+      </ul>
+    </section>
+  }
+</main>
+
+<p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+
+<form class="composer" (submit)="$event.preventDefault(); send()">
+  <label class="visually-hidden" for="question">Your question</label>
+  <textarea
+    id="question"
+    #input
+    rows="1"
+    maxlength="2000"
+    placeholder="Ask a question…"
+    [value]="draft()"
+    (input)="draft.set(input.value)"
+    (keydown)="onKeydown($event)"
+  ></textarea>
+  @if (chat.busy()) {
+    <button type="button" class="stop" (click)="chat.stop()">Stop</button>
+  } @else {
+    <button type="submit" class="send" [disabled]="!draft().trim()">Send</button>
+  }
+</form>
