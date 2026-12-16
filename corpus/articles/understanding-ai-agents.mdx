@@ -1,0 +1,130 @@
+
+---
+title: "Beyond the chatbot: understanding the age of AI agents"
+description: "What happens when AI systems move beyond answering questions and start taking action?"
+pubDate: 2026-12-13
+topics:
+  - artificial-intelligence
+  - engineering
+format: deep-dive
+tags:
+  - AI Agents
+  - LLMs
+  - Architecture
+featured: true
+cover:
+  src: "https://images.unsplash.com/photo-1709377195538-5522ed0f9e10"
+  alt: "Abstract render of amber and dark curves glowing against a black background"
+  credit:
+    name: "Pawel Czerwinski"
+    url: "https://unsplash.com/photos/amber-and-dark-curves-on-black-Li56AhRlcI8"
+draft: false
+related:
+  - running-ai-locally
+  - building-with-local-models
+---
+
+## From conversation to action
+
+For a while, the dominant way of interacting with AI was through conversation. You asked a question, a model generated an answer, and the interaction ended.
+
+But a new pattern is emerging.
+
+AI systems are increasingly being designed to do more than respond. They can use tools, interact with software, retrieve information and execute multi-step workflows.
+
+These systems are often called **AI agents**.
+
+## What makes an agent?
+
+An agent combines a model with a mechanism for taking action.
+
+That might include:
+
+- Access to external tools.
+- The ability to observe results.
+- A process for deciding what to do next.
+- Memory or access to relevant context.
+
+## The loop, in code
+
+Strip away the frameworks and most agents share one loop: ask the model what to do, run the tool it picks, show it the result, and repeat until it answers.
+
+Here is that loop as a short TypeScript sketch. The model call is left abstract as `callModel`, so it works with any provider's SDK. To follow along, set up an empty project:
+
+<Terminal
+    title="Set up"
+    commands={["mkdir agent-loop && cd agent-loop", "npm init -y", "npm install -D typescript"]}
+/>
+
+Save this as `agent.ts`:
+
+<CodeBlock title="agent.ts">
+```ts
+type ToolCall = { name: string; input: Record<string, unknown> };
+type ModelReply = { text?: string; toolCall?: ToolCall };
+type Message = { role: "user" | "assistant" | "tool"; content: string };
+
+// Plug in your provider's SDK here.
+declare function callModel(messages: Message[]): Promise<ModelReply>;
+
+type Tool = (input: Record<string, unknown>) => Promise<string>;
+
+const tools: Record<string, Tool> = {
+  async currentTime() {
+    return new Date().toISOString();
+  },
+};
+
+export async function runAgent(task: string, maxSteps = 5) {
+  const messages: Message[] = [{ role: "user", content: task }];
+
+  for (let step = 0; step < maxSteps; step++) {
+    const reply = await callModel(messages);
+
+    // No tool requested: the model has its answer.
+    if (!reply.toolCall) return reply.text;
+
+    const tool = tools[reply.toolCall.name];
+    const result = tool
+      ? await tool(reply.toolCall.input)
+      : `Unknown tool: ${reply.toolCall.name}`;
+
+    messages.push(
+      { role: "assistant", content: JSON.stringify(reply.toolCall) },
+      { role: "tool", content: result },
+    );
+  }
+
+  throw new Error(`No answer after ${maxSteps} steps`);
+}
+```
+</CodeBlock>
+
+Each part of the list above has a place in it. `tools` is the access to external tools. Pushing the result back into `messages` is how the agent observes what happened. The model's reply decides what happens next, and `messages` is its memory of the task so far.
+
+`callModel` is only declared, so the file won't run yet, but it does type-check:
+
+<Terminal command="npx tsc --noEmit --strict --target es2022 agent.ts" />
+
+The model also needs instructions about its tools. A starting point for the system prompt:
+
+<Prompt title="System prompt">
+```text
+You are an assistant that completes tasks using tools.
+
+Available tools:
+{{one line per tool: its name and what it does}}
+
+Rules:
+- Use a tool only when you can't answer from what you already know.
+- After each tool result, decide whether you now have enough to answer.
+- If a tool fails, say so. Don't guess at what it would have returned.
+
+Task:
+{{the user's task}}
+```
+</Prompt>
+
+Notice `maxSteps`. Without it, a model that keeps asking for tools would loop forever. One line, and the agent is safer.
+
+The interesting engineering challenge isn't just making an agent capable. It's making one reliable, observable and useful.

@@ -1,0 +1,211 @@
+---
+title: "Running AI locally with LM Studio"
+description: "Installing LM Studio, finding and running models from its app and its lms command line, and pointing code written for OpenAI at it."
+status: exploring
+startedDate: 2026-12-16
+topics:
+  - Local AI
+  - Model Inference
+tools:
+  - LM Studio
+  - Python
+  - TypeScript
+featured: false
+draft: false
+related:
+  - running-ai-locally
+  - understanding-ai-agents
+cover:
+  src: "https://images.unsplash.com/photo-1795254381972-dd39e48e172e"
+  alt: "Abstract render of thin orange panels arranged in a circle against a black background"
+  credit:
+    name: "Vaaris Chitkara"
+    url: "https://unsplash.com/photos/circular-arrangement-of-orange-panels-wU-DlhM99NM"
+---
+
+## The idea
+
+This is the companion to [Running AI locally with Ollama](../running-ai-locally/): the same goal, an open model on your own machine, with a different tool.
+
+[LM Studio](https://lmstudio.ai) is a desktop app first. You browse and download models in a window, chat with them there, and start a local server with a click. It also ships a command line tool, `lms`, for everything you'd want to script. And like Ollama, its server speaks OpenAI's API.
+
+## Install LM Studio
+
+Download the app for your system from [lmstudio.ai/download](https://lmstudio.ai/download) and open it once. That first launch matters: it sets up the `lms` command, which ships with the app.
+
+Check your machine first, because the requirements are stricter than Ollama's:
+
+- **macOS:** Apple Silicon (M1 or newer) and macOS 14 or later. Intel Macs aren't supported.
+- **Windows:** x64 with AVX2 support, or ARM (Snapdragon X Elite).
+- **Linux:** x64 or ARM64, distributed as an AppImage, Ubuntu 20.04 or newer.
+- **Memory:** 16 GB of RAM is recommended. It runs on 8 GB, but stick to small models.
+
+Then confirm the command works:
+
+<Terminal command="lms --help" />
+
+### Without the desktop app
+
+On a server, or anywhere without a screen, install `llmster`, LM Studio's core packaged as a background service, and start it with `lms`:
+
+<Terminal title="macOS and Linux" command="curl -fsSL https://lmstudio.ai/install.sh | bash" />
+
+<Terminal title="Start the service" command="lms daemon up" />
+
+## Find and download a model
+
+In the app, the **Discover** tab searches Hugging Face and shows which versions of a model fit your machine. On Apple Silicon you'll see two formats: GGUF, and MLX, which is built for Apple's chips and is usually the faster choice there.
+
+From the terminal, `lms get` does the same. Without a name it shows LM Studio's staff picks:
+
+<Terminal title="Download a model" command="lms get llama-3.1-8b" />
+
+Models come in several quantizations, which trade a little quality for a lot less memory. `lms get` picks one for you, or you can ask for a specific one:
+
+<Terminal command="lms get llama-3.1-8b@q4_k_m" />
+
+## Use it from the command line
+
+`lms chat` talks to a model right in the terminal. Without a model name, it asks you to pick one:
+
+<Terminal title="Chat with a model" command="lms chat" />
+
+For scripts, `-p` sends one prompt, prints the answer and exits. `lms chat` also reads from standard input, so you can pipe a file in:
+
+<Terminal command={'cat README.md | lms chat -p "Summarise this file in three bullet points."'} />
+
+A few commands manage what's on disk and in memory:
+
+<Terminal
+  title="Manage models"
+  commands={[
+    "lms ls",
+    "lms ps",
+    "lms unload --all",
+  ]}
+/>
+
+`ls` lists the models you've downloaded, `ps` the ones loaded in memory, and `unload --all` frees that memory again.
+
+Loading is the one step Ollama hides and LM Studio makes explicit. When you load a model for an app to use, give it a fixed name with `--identifier`, so your code doesn't depend on the exact file you downloaded:
+
+<Terminal title="Load a model under a stable name" command={'lms load llama-3.1-8b --identifier="local-model"'} />
+
+The code below asks for `local-model`. Swap the model later, load it under the same identifier, and nothing else changes.
+
+## LM Studio speaks OpenAI
+
+Start the local server, from the **Developer** tab in the app or from the terminal:
+
+<Terminal title="Start the server" command="lms server start" />
+
+It listens on `http://localhost:1234`. Under `/v1` it serves OpenAI-compatible endpoints: chat completions, completions, embeddings, models and the newer Responses API. As with Ollama, OpenAI code switches over by changing two settings:
+
+- the **base URL**, to `http://localhost:1234/v1`
+- the **model**, to an LM Studio model identifier, here `local-model`
+
+By default the server doesn't check API keys, but OpenAI clients still want one, so pass any string.
+
+With plain `curl`:
+
+<CodeBlock title="Chat completion over HTTP">
+```bash
+curl http://localhost:1234/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "local-model",
+    "messages": [{ "role": "user", "content": "Say hello in five words." }]
+  }'
+```
+</CodeBlock>
+
+With the OpenAI SDK for Python:
+
+<CodeBlock title="chat.py">
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:1234/v1",
+    api_key="lm-studio",  # required by the client, not checked by default
+)
+
+reply = client.chat.completions.create(
+    model="local-model",
+    messages=[{"role": "user", "content": "Say hello in five words."}],
+)
+print(reply.choices[0].message.content)
+```
+</CodeBlock>
+
+And for TypeScript:
+
+<CodeBlock title="chat.ts">
+```ts
+import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "http://localhost:1234/v1",
+  apiKey: "lm-studio", // required by the client, not checked by default
+});
+
+const reply = await client.chat.completions.create({
+  model: "local-model",
+  messages: [{ role: "user", content: "Say hello in five words." }],
+});
+console.log(reply.choices[0].message.content);
+```
+</CodeBlock>
+
+### Drop-in for frameworks
+
+Frameworks built on the OpenAI client take the same two settings. In LangChain:
+
+<CodeBlock title="langchain_chat.py">
+```python
+from langchain_openai import ChatOpenAI
+
+llm = ChatOpenAI(
+    model="local-model",
+    base_url="http://localhost:1234/v1",
+    api_key="lm-studio",
+)
+print(llm.invoke("Say hello in five words.").content)
+```
+</CodeBlock>
+
+Tools built on the OpenAI SDKs can also be pointed here from the shell, without code changes, as long as they let you choose the model:
+
+<Terminal
+  title="Point OpenAI-based tools at LM Studio"
+  commands={[
+    "export OPENAI_BASE_URL=http://localhost:1234/v1",
+    "export OPENAI_API_KEY=lm-studio",
+  ]}
+/>
+
+Because LM Studio also implements the Responses API, tools that need it, such as OpenAI's Codex, work too. And it has an Anthropic-compatible endpoint as well, for code written against Claude's Messages API.
+
+### Where the drop-in stops
+
+- **Loading.** A request can only use a model that's loaded, unless you turn on just-in-time loading in the server settings. If a call fails with a missing model, check `lms ps`.
+- **Model names.** Ask for the identifier you loaded, not a `gpt-…` model.
+- **Network access.** The server binds to `127.0.0.1` by default. If you expose it with `--bind`, turn on API tokens in the server settings first.
+- **Model behaviour.** Tool calling and structured output depend on the model. A small local model answers differently from a large hosted one, so re-test your prompts.
+
+## Ollama or LM Studio?
+
+Both run the same kinds of open models, and both stand in for OpenAI. The difference is how you work:
+
+- **LM Studio** suits exploring: a window to search, compare and try models, with MLX on Apple Silicon.
+- **Ollama** suits scripting and servers: a small command line tool and a server that's simply always on, with models loaded on demand.
+
+Code written against the OpenAI client works with either. Switching between them means changing the base URL and the model name.
+
+## Next
+
+Still open in this experiment:
+
+- How do LM Studio's MLX models compare with GGUF on the same Mac?
+- Which quantization is the sweet spot between quality and memory for everyday coding tasks?
+- How do the two tools compare on speed with the same model and machine?

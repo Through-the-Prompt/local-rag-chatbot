@@ -3,7 +3,7 @@
 # Ollama is not in here on purpose: run it natively, so it can use your GPU
 # (Docker on macOS can't reach Apple's GPU).
 #
-# From part 2 on, Spring Boot's Docker Compose support starts this file for you
+# From part 3 on, Spring Boot's Docker Compose support starts this file for you
 # when the backend starts. To start it by hand: docker compose up -d
 services:
   postgres:

@@ -63,7 +63,7 @@ If you use other models, set `CHAT_MODEL` and `EMBEDDING_MODEL` before running i
 
 ## Run the backend
 
-The Spring Boot backend is in `backend/`. With Ollama running:
+The Spring Boot backend is in `backend/`. With Ollama and Docker running:
 
 ```bash
 cd backend
@@ -86,11 +86,25 @@ curl -N http://localhost:8080/api/chat/stream \
   -d '{"question": "Name three uses of embeddings."}'
 ```
 
-If your chat model has another name, start it with `CHAT_MODEL=your-model ./mvnw spring-boot:run`. If Ollama runs elsewhere, set `OLLAMA_BASE_URL`.
+On startup it starts PostgreSQL from `compose.yaml` and embeds the documents in `corpus/` (only new and changed ones on later starts). To see what retrieval finds for a question, without asking the model:
+
+```bash
+curl -G http://localhost:8080/api/search --data-urlencode "q=How do I use Ollama from code written for OpenAI?"
+```
+
+After changing files in `corpus/`, re-embed them without restarting:
+
+```bash
+curl -X POST http://localhost:8080/api/ingest
+```
+
+Use `./mvnw spring-boot:run` rather than `java -jar`: Spring Boot leaves its Docker Compose support out of packaged jars, so a jar won't start the database for you.
+
+If your models have other names, start it with `CHAT_MODEL=your-model` or `EMBEDDING_MODEL=your-model` in front. If Ollama runs elsewhere, set `OLLAMA_BASE_URL`. A different embedding model may need a different `spring.ai.vectorstore.pgvector.dimensions`.
 
 ## The database
 
-`compose.yaml` runs PostgreSQL with the pgvector extension. From part 2 on, Spring Boot starts it for you. To try it by hand:
+`compose.yaml` runs PostgreSQL with the pgvector extension. From part 3 on, Spring Boot starts it when the backend starts, and stops it when the backend stops. The data stays in a Docker volume; `docker compose down -v` removes it. To try it by hand:
 
 ```bash
 docker compose up -d

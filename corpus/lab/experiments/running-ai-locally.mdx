@@ -1,0 +1,192 @@
+---
+title: "Running AI locally with Ollama"
+description: "Installing Ollama, running models from the command line, and pointing code written for OpenAI at a model on your own machine."
+status: exploring
+startedDate: 2026-12-13
+updatedDate: 2026-12-16
+topics:
+  - Local AI
+  - Model Inference
+tools:
+  - Ollama
+  - Python
+  - TypeScript
+featured: true
+draft: false
+related:
+  - running-ai-locally-with-lm-studio
+  - understanding-ai-agents
+cover:
+  src: "https://images.unsplash.com/photo-1793471895491-6750d9c0299d"
+  alt: "Abstract render of an orange sphere suspended inside nested black wireframe cubes"
+  credit:
+    name: "Vaaris Chitkara"
+    url: "https://unsplash.com/photos/orange-sphere-in-nested-wireframe-cubes-riM8wdOFm6I"
+---
+
+## The idea
+
+Most AI tutorials start with an API key. This experiment starts with a download instead: run an open model on your own machine, with no account, no per-token bill and no data leaving your laptop.
+
+[Ollama](https://ollama.com) makes that a short job. It downloads models, runs them, and serves them over a local HTTP API. That last part matters most, because the API also speaks OpenAI's format.
+
+Prefer a desktop app for finding and trying models? [Running AI locally with LM Studio](../running-ai-locally-with-lm-studio/) covers the same ground with LM Studio.
+
+## Install Ollama
+
+On **macOS** and **Windows**, download the app from [ollama.com/download](https://ollama.com/download). It runs the Ollama server in the background and adds the `ollama` command. On macOS you can use Homebrew instead:
+
+<Terminal title="macOS (Homebrew)" command="brew install ollama" />
+
+On **Linux**, use the install script:
+
+<Terminal title="Linux" command="curl -fsSL https://ollama.com/install.sh | sh" />
+
+Check that it works:
+
+<Terminal command="ollama --version" />
+
+The desktop app starts the server for you. If you installed only the command, start it yourself and leave it running in its own terminal:
+
+<Terminal title="Start the server" command="ollama serve" />
+
+It listens on `http://localhost:11434`. Everything below talks to that address.
+
+## Use it from the command line
+
+Download a model, then run it. `llama3.2` is a good first choice: small enough for most laptops, capable enough to be useful. The [model library](https://ollama.com/library) lists the rest.
+
+<Terminal title="Download a model" command="ollama pull llama3.2" output="success" />
+
+<Terminal title="Chat with it" command="ollama run llama3.2" />
+
+That opens an interactive chat. Type `/?` for its commands and `/bye` to leave.
+
+For scripts, pass the prompt as an argument. The model answers once and exits:
+
+<Terminal command={'ollama run llama3.2 "Explain what a vector database is in two sentences."'} />
+
+Shell substitution makes it easy to hand it a file:
+
+<Terminal command={'ollama run llama3.2 "Summarise this file: $(cat README.md)"'} />
+
+A few commands keep your machine tidy:
+
+<Terminal
+  title="Manage models"
+  commands={[
+    "ollama list",
+    "ollama ps",
+    "ollama stop llama3.2",
+    "ollama rm llama3.2",
+  ]}
+/>
+
+`list` shows what you've downloaded, `ps` what's loaded in memory right now, `stop` unloads a model, and `rm` deletes it from disk.
+
+Size is the main constraint. Ollama's own guideline is at least 8 GB of RAM for 7B models, 16 GB for 13B and 32 GB for 33B. Start small and move up.
+
+## Ollama speaks OpenAI
+
+Besides its own API, Ollama serves OpenAI-compatible endpoints under `/v1`: chat completions, completions, models and embeddings. Code written for OpenAI can switch to a local model by changing two settings:
+
+- the **base URL**, to `http://localhost:11434/v1`
+- the **model**, to an Ollama model name such as `llama3.2`
+
+Clients still insist on an API key, but Ollama ignores it, so any string will do.
+
+You can see it with plain `curl`:
+
+<CodeBlock title="Chat completion over HTTP">
+```bash
+curl http://localhost:11434/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "llama3.2",
+    "messages": [{ "role": "user", "content": "Say hello in five words." }]
+  }'
+```
+</CodeBlock>
+
+With the official OpenAI SDK for Python, only the client's construction changes:
+
+<CodeBlock title="chat.py">
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:11434/v1",
+    api_key="ollama",  # required by the client, ignored by Ollama
+)
+
+reply = client.chat.completions.create(
+    model="llama3.2",
+    messages=[{"role": "user", "content": "Say hello in five words."}],
+)
+print(reply.choices[0].message.content)
+```
+</CodeBlock>
+
+The TypeScript SDK works the same way:
+
+<CodeBlock title="chat.ts">
+```ts
+import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "http://localhost:11434/v1",
+  apiKey: "ollama", // required by the client, ignored by Ollama
+});
+
+const reply = await client.chat.completions.create({
+  model: "llama3.2",
+  messages: [{ role: "user", content: "Say hello in five words." }],
+});
+console.log(reply.choices[0].message.content);
+```
+</CodeBlock>
+
+### Drop-in for frameworks
+
+Because so many frameworks build on the OpenAI client, the same two settings carry over. In LangChain, for example:
+
+<CodeBlock title="langchain_chat.py">
+```python
+from langchain_openai import ChatOpenAI
+
+llm = ChatOpenAI(
+    model="llama3.2",
+    base_url="http://localhost:11434/v1",
+    api_key="ollama",
+)
+print(llm.invoke("Say hello in five words.").content)
+```
+</CodeBlock>
+
+Often you don't need to touch the code at all. The OpenAI SDKs read their base URL and key from the environment, so a tool built on them can be pointed at Ollama from the shell, as long as you also set it to an Ollama model name:
+
+<Terminal
+  title="Point OpenAI-based tools at Ollama"
+  commands={[
+    "export OPENAI_BASE_URL=http://localhost:11434/v1",
+    "export OPENAI_API_KEY=ollama",
+  ]}
+/>
+
+That's also how the agent loop from [Beyond the chatbot](../../../articles/understanding-ai-agents/) can run locally: implement its `callModel` with the client above and the rest of the loop doesn't change.
+
+### Where the drop-in stops
+
+Compatible doesn't mean identical, so check these before you swap a production setup:
+
+- **Model names.** Code that asks for `gpt-…` models must ask for an Ollama model instead.
+- **Coverage.** The common endpoints are there; less common OpenAI features may not be. Ollama's [OpenAI compatibility docs](https://docs.ollama.com/api/openai-compatibility) list what's supported.
+- **Model behaviour.** Tool calling and structured output depend on the model you run, not on the endpoint. A small local model will also answer differently from a large hosted one, so re-test your prompts.
+
+## Next
+
+Ollama is running and the OpenAI route works. Still open in this experiment:
+
+- How do small local models compare with hosted ones on the same prompts?
+- How much memory and speed do different model sizes need on a normal laptop?
+- Which everyday development tasks are good enough locally, and which still need a hosted model?

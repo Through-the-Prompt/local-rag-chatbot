@@ -11,6 +11,19 @@ spring:
         model: ${CHAT_MODEL:llama3.1:8b}
         # Lower is more focused and repeatable; we want facts, not creativity.
         temperature: 0.3
+      embedding:
+        # Turns text into vectors, for ingestion and for questions. Must stay the
+        # same for both: vectors from different models can't be compared.
+        model: ${EMBEDDING_MODEL:nomic-embed-text}
+
+    vectorstore:
+      pgvector:
+        # Create the vector_store table (and the vector extension) on startup.
+        initialize-schema: true
+        # nomic-embed-text makes vectors of 768 numbers. Change this with the model.
+        dimensions: 768
+        distance-type: cosine-distance
+        index-type: hnsw
 
     # Spring AI retries failed model calls: by default 10 times, waiting 2s, 10s,
     # 50s... That suits a hosted API with brief outages. Locally, a failure
@@ -22,7 +35,22 @@ spring:
         multiplier: 2
         max-interval: 4s
 
+  docker:
+    compose:
+      # compose.yaml lives in the repository root, one level up from backend/.
+      file: ../compose.yaml
+
   mvc:
     async:
       # A local model can take a while on a long answer; don't cut streams off.
       request-timeout: 2m
+
+ragchat:
+  ingestion:
+    # The documents to answer from, and the site they're published on.
+    corpus-dir: ../corpus
+    site-url: https://through-the-prompt.github.io
+    # Embed new and changed documents when the app starts.
+    on-startup: true
+    # Roughly how many tokens go in one chunk.
+    chunk-size: 300
