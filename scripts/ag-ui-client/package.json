@@ -1,0 +1,12 @@
+{
+  "name": "ag-ui-client-example",
+  "private": true,
+  "type": "module",
+  "description": "Talk to the chatbot's AG-UI endpoint from the command line, with the official AG-UI client.",
+  "scripts": {
+    "chat": "node chat.mjs"
+  },
+  "dependencies": {
+    "@ag-ui/client": "1.0.5"
+  }
+}

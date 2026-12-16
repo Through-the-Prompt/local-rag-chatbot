@@ -106,6 +106,16 @@ curl http://localhost:8080/api/ask \
 
 The last 10 messages of each conversation are kept in PostgreSQL, so they survive a restart. `GET /api/conversations/{id}` shows them and `DELETE /api/conversations/{id}` forgets them. The model's context window is set to 8,192 tokens; change it with `CHAT_CONTEXT_LENGTH`.
 
+The chatbot is also an [AG-UI](https://docs.ag-ui.com) agent, at `POST /agent/rag`: the protocol the Angular chat in part 7 speaks. The AG-UI thread ID is the conversation ID. To try it from the command line with the official AG-UI client:
+
+```bash
+cd scripts/ag-ui-client
+npm install
+npm run chat -- "How do I use Ollama from code written for OpenAI?" "And how do I do that with LM Studio?"
+```
+
+It prints each event as it arrives: the search step, the sources, the answer, and the sources again with the cited ones marked.
+
 On startup it starts PostgreSQL from `compose.yaml` and embeds the documents in `corpus/` (only new and changed ones on later starts). To see what retrieval finds for a question, without asking the model:
 
 ```bash

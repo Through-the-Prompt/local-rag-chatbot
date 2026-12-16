@@ -72,7 +72,6 @@ class RagConfig {
         return MessageChatMemoryAdvisor.builder(chatMemory).build();
     }
 
-
     @Bean
     RetrievalAugmentationAdvisor ragAdvisor(
             ChatClient.Builder chatClientBuilder,
@@ -96,6 +95,12 @@ class RagConfig {
                         .documentFormatter(RagConfig::numbered)
                         .build())
                 .build();
+    }
+
+    /** Reports the sources between retrieval and the model call. */
+    @Bean
+    RetrievalListener retrievalListener(RetrievalAugmentationAdvisor ragAdvisor) {
+        return new RetrievalListener(ragAdvisor.getOrder() + 1);
     }
 
     /** [1] Title › Section, then the chunk. The numbers match the sources we return. */

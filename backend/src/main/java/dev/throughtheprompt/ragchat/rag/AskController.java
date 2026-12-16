@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import dev.throughtheprompt.ragchat.rag.Answers.Source;
 import reactor.core.publisher.Flux;
 
 /** Questions answered from the documents, with their sources. */
@@ -41,9 +42,6 @@ class AskController {
     /** conversationId is optional: leave it out to start a new conversation. */
     record AskRequest(String question, String conversationId) {}
 
-    /** One retrieved chunk. n matches the [n] citations; cited says whether the answer used it. */
-    record Source(int n, String title, String section, String url, double score, boolean cited) {}
-
     record Answer(String conversationId, String answer, List<Source> sources, Integer promptTokens) {}
 
     record Token(String text) {}
@@ -63,7 +61,7 @@ class AskController {
         return new Answer(
                 conversationId,
                 text,
-                markCited(sources(response), text),
+                Answers.markCited(Answers.sources(response), text),
                 chatResponse.getMetadata().getUsage().getPromptTokens());
     }
 
@@ -87,7 +85,7 @@ class AskController {
                 .concatMap(response -> {
                     Flux<ServerSentEvent<?>> events = Flux.empty();
                     if (sourcesSent.compareAndSet(false, true)) {
-                        events = Flux.just(ServerSentEvent.builder(sources(response)).event("sources").build());
+                        events = Flux.just(ServerSentEvent.builder(Answers.sources(response)).event("sources").build());
                     }
                     String text = response.chatResponse() == null || response.chatResponse().getResult() == null
                             ? null : response.chatResponse().getResult().getOutput().getText();
@@ -96,35 +94,6 @@ class AskController {
                     }
                     return events;
                 });
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<Source> sources(ChatClientResponse response) {
-        Object context = response.context().get(RetrievalAugmentationAdvisor.DOCUMENT_CONTEXT);
-        List<Document> documents = context instanceof List<?> list ? (List<Document>) list : List.of();
-        return java.util.stream.IntStream.range(0, documents.size())
-                .mapToObj(i -> {
-                    Document d = documents.get(i);
-                    return new Source(i + 1,
-                            (String) d.getMetadata().get("document_title"),
-                            (String) d.getMetadata().get("section"),
-                            (String) d.getMetadata().get("url"),
-                            d.getScore() == null ? 0 : Math.round(d.getScore() * 1000) / 1000.0,
-                            false);
-                })
-                .toList();
-    }
-
-    private static final java.util.regex.Pattern CITATION = java.util.regex.Pattern.compile("\\[(\\d+)]");
-
-    /** Marks the sources the answer cites as [n]. */
-    static List<Source> markCited(List<Source> sources, String answer) {
-        java.util.Set<Integer> cited = CITATION.matcher(answer == null ? "" : answer).results()
-                .map(m -> Integer.parseInt(m.group(1)))
-                .collect(java.util.stream.Collectors.toSet());
-        return sources.stream()
-                .map(s -> new Source(s.n(), s.title(), s.section(), s.url(), s.score(), cited.contains(s.n())))
-                .toList();
     }
 
     record StoredMessage(String role, String text) {}
