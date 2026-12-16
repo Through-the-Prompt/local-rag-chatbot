@@ -6,16 +6,16 @@ This is the companion code for the series [**Building a RAG chatbot with local A
 
 ## Architecture
 
-```text
-┌──────────────┐  AG-UI (SSE)  ┌──────────────────────┐        ┌───────────────────────┐
-│ Angular chat │ ◄───────────► │ Spring Boot          │ ◄────► │ Ollama                │
-│ AG-UI client │               │ + Spring AI          │        │ chat + embeddings     │
-└──────────────┘               │                      │        └───────────────────────┘
-                               │ ingestion, retrieval │
-                               │ chat memory          │ ◄────► ┌───────────────────────┐
-                               └──────────────────────┘        │ PostgreSQL + pgvector │
-                                                               │ chunks + embeddings   │
-                                                               └───────────────────────┘
+```mermaid
+flowchart TB
+    angular["<b>Angular</b><br/>Chat interface, AG-UI client"]
+    spring["<b>Spring Boot + Spring AI</b><br/>Ingestion, retrieval, chat memory"]
+    ollama["<b>Ollama</b><br/>Chat model and embedding model"]
+    postgres["<b>PostgreSQL + pgvector</b><br/>Chunks and their embeddings"]
+
+    angular <-->|AG-UI over SSE| spring
+    spring <-->|HTTP| ollama
+    spring <-->|JDBC| postgres
 ```
 
 - **Ollama** runs the models: a chat model that writes the answers, and an embedding model that turns text into vectors.
