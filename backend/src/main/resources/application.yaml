@@ -54,3 +54,10 @@ ragchat:
     on-startup: true
     # Roughly how many tokens go in one chunk.
     chunk-size: 300
+  rag:
+    # How many chunks to put in the prompt for each question.
+    top-k: 4
+    # Chunks scoring below this are left out (0 to 1, higher is more similar).
+    # Measured on 16 test questions: answerable ones scored 0.507 and up,
+    # off-topic ones 0.446 at most. 0.47 sits in that gap.
+    similarity-threshold: 0.47

@@ -86,6 +86,16 @@ curl -N http://localhost:8080/api/chat/stream \
   -d '{"question": "Name three uses of embeddings."}'
 ```
 
+Ask a question answered from the documents, with the sources it used:
+
+```bash
+curl http://localhost:8080/api/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Which port does LM Studio'\''s server listen on?"}'
+```
+
+`/api/ask/stream` streams the same answer as server-sent events: a `sources` event, then `token` events. `/api/chat` and `/api/chat/stream` from part 2 still answer without the documents, for comparison.
+
 On startup it starts PostgreSQL from `compose.yaml` and embeds the documents in `corpus/` (only new and changed ones on later starts). To see what retrieval finds for a question, without asking the model:
 
 ```bash

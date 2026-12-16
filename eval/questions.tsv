@@ -1,0 +1,18 @@
+# question	expected "Document title › Section", or - for questions the documents do not cover.
+# Used in part 4 to choose the similarity threshold, and in part 8 for evaluation.
+How do I use Ollama from code written for OpenAI?	Running AI locally with Ollama › Ollama speaks OpenAI
+What makes something an AI agent?	Beyond the chatbot: understanding the age of AI agents › What makes an agent?
+How do I load a model in LM Studio under a fixed name?	Running AI locally with LM Studio › Use it from the command line
+How much memory do I need to run a 13B model?	Running AI locally with Ollama › Use it from the command line
+Which port does LM Studio's server listen on?	Running AI locally with LM Studio › LM Studio speaks OpenAI
+How do I install Ollama on Linux?	Running AI locally with Ollama › Install Ollama
+Can I run LM Studio on an Intel Mac?	Running AI locally with LM Studio › Install LM Studio
+How do I point LangChain at a local model?	Running AI locally with Ollama › Drop-in for frameworks
+How do I stop a model that Ollama has loaded?	Running AI locally with Ollama › Use it from the command line
+Should I use Ollama or LM Studio?	Running AI locally with LM Studio › Ollama or LM Studio?
+How do I bake sourdough bread?	-
+What is the capital of Australia?	-
+How do I configure Kafka consumer groups?	-
+What is the best GPU for gaming?	-
+How do I write a unit test in JUnit?	-
+Who won the 2022 World Cup?	-
