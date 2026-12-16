@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: ragchat
+
+  ai:
+    ollama:
+      # Where Ollama runs. Override with OLLAMA_BASE_URL.
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        # The chat model. Override with CHAT_MODEL, e.g. llama3.2:3b on 8 GB machines.
+        model: ${CHAT_MODEL:llama3.1:8b}
+        # Lower is more focused and repeatable; we want facts, not creativity.
+        temperature: 0.3
+
+    # Spring AI retries failed model calls: by default 10 times, waiting 2s, 10s,
+    # 50s... That suits a hosted API with brief outages. Locally, a failure
+    # usually means Ollama isn't running, so fail within seconds instead.
+    retry:
+      max-attempts: 3
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 4s
+
+  mvc:
+    async:
+      # A local model can take a while on a long answer; don't cut streams off.
+      request-timeout: 2m

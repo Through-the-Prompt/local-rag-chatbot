@@ -61,6 +61,33 @@ Then check your setup:
 
 If you use other models, set `CHAT_MODEL` and `EMBEDDING_MODEL` before running it. If Ollama runs elsewhere, set `OLLAMA_HOST`.
 
+## Run the backend
+
+The Spring Boot backend is in `backend/`. With Ollama running:
+
+```bash
+cd backend
+./mvnw spring-boot:run
+```
+
+Then ask it something:
+
+```bash
+curl http://localhost:8080/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What is a vector database, in two sentences?"}'
+```
+
+Or stream the answer as it's written:
+
+```bash
+curl -N http://localhost:8080/api/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Name three uses of embeddings."}'
+```
+
+If your chat model has another name, start it with `CHAT_MODEL=your-model ./mvnw spring-boot:run`. If Ollama runs elsewhere, set `OLLAMA_BASE_URL`.
+
 ## The database
 
 `compose.yaml` runs PostgreSQL with the pgvector extension. From part 2 on, Spring Boot starts it for you. To try it by hand:
