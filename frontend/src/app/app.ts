@@ -55,8 +55,12 @@ export class App {
   protected send(text = this.draft()): void {
     if (!text.trim() || this.chat.busy()) return;
     this.draft.set('');
+    // Clear the box itself too: if Enter comes before Angular has rendered the typed
+    // text, the bound value goes from '' to '' and Angular sees nothing to update.
+    const box = this.input().nativeElement;
+    box.value = '';
     void this.chat.ask(text);
-    this.input().nativeElement.focus();
+    box.focus();
   }
 
   protected onKeydown(event: KeyboardEvent): void {

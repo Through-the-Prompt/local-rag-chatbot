@@ -34,3 +34,20 @@ describe('App', () => {
     expect(answerHtml).not.toContain('<script');
   });
 });
+
+describe('App composer', () => {
+  it('empties the question box on Enter, even before Angular rendered the typed text', async () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [{ provide: AGENT_FACTORY, useValue: () => new ScriptedAgent([answer(['Hi.'], [])]) }],
+    });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const box = (fixture.nativeElement as HTMLElement).querySelector('textarea')!;
+    box.value = 'What is LM Studio?';
+    box.dispatchEvent(new Event('input'));
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await fixture.whenStable();
+    expect(box.value).toBe('');
+  });
+});
